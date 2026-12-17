@@ -33,9 +33,21 @@ jobs:
       - name: Install cargo-apk2
         run: cargo install --locked cargo-apk2
 
+      - name: Generate signing keystore for CI APK
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/aurora-ci.keystore" \
+            -alias aurora \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass aurora123 -keypass aurora123 \
+            -dname "CN=AURORA Accounting, O=AURORA, C=ID"
+
       - name: Build Android APK (release, arm64-v8a)
         env:
           CARGO_NDK_SYSROOT_PATH: ${{ env.ANDROID_NDK_ROOT }}/toolchains/llvm/prebuilt/linux-x86_64/sysroot
+          CARGO_APK_RELEASE_KEYSTORE: /home/runner/.android/aurora-ci.keystore
+          CARGO_APK_RELEASE_KEYSTORE_PASSWORD: aurora123
         run: |
           cargo apk2 build \
             --manifest-path crates/aurora_android/Cargo.toml \
