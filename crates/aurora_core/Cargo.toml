@@ -1,0 +1,12 @@
+[package]
+name = "aurora_core"
+version.workspace = true
+edition.workspace = true
+description = "Core akuntansi murni AURORA (tanpa axum/tokio/UI), kompatibel dengan skema SQLite E:\\Aurora"
+
+[dependencies]
+rusqlite = { version = "0.32", features = ["bundled"] }
+rust_decimal = { version = "1", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

@@ -1,0 +1,352 @@
+import { VerticalBox, HorizontalBox, ScrollView, LineEdit, Button } from "std-widgets.slint";
+
+export struct JournalItem {
+    id: string,
+    date: string,
+    desc: string,
+    amount: string,
+}
+
+component KpiCard inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <color> accent: #2563eb;
+
+    background: #ffffff;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: #e2e8f0;
+    height: 76px;
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 4px;
+        Text {
+            text: root.label;
+            font-size: 11px;
+            color: #64748b;
+        }
+        Text {
+            text: root.value;
+            font-size: 18px;
+            font-weight: 700;
+            color: root.accent;
+        }
+    }
+}
+
+component NavTab inherits Rectangle {
+    in property <string> title;
+    in property <bool> active;
+    callback clicked;
+
+    height: 48px;
+    border-radius: 12px;
+    background: active ? #2563eb : transparent;
+
+    Text {
+        text: root.title;
+        font-size: 11px;
+        font-weight: active ? 700 : 500;
+        color: active ? #ffffff : #475569;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "AURORA Akuntansi Utama";
+    preferred-width: 390px;
+    preferred-height: 844px;
+    background: #f1f5f9;
+
+    in-out property <int> active-tab: 0;
+    in-out property <string> cash-balance: "Rp 0";
+    in-out property <string> ar-balance: "Rp 0";
+    in-out property <string> ap-balance: "Rp 0";
+    in-out property <string> net-income: "Rp 0";
+    in-out property <int> journal-count: 0;
+    in-out property <string> status-msg: "Siap (SQLite Lokal)";
+
+    in-out property <string> input-date: "2026-12-18";
+    in-out property <string> input-desc: "";
+    in-out property <string> input-amount: "";
+    in-out property <string> input-debit-acc: "1000";
+    in-out property <string> input-credit-acc: "4000";
+
+    in property <[JournalItem]> journals: [];
+
+    callback submit-journal(string, string, string, string, string);
+    callback quick-receipt(string, string);
+    callback refresh-data();
+
+    VerticalLayout {
+        padding: 0px;
+        spacing: 0px;
+
+        // Header ponsel
+        Rectangle {
+            height: 58px;
+            background: #ffffff;
+            border-width: 1px;
+            border-color: #e2e8f0;
+
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                alignment: space-between;
+
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: "AURORA Akuntansi";
+                        font-size: 16px;
+                        font-weight: 700;
+                        color: #0f172a;
+                    }
+                    Text {
+                        text: root.status-msg;
+                        font-size: 10px;
+                        color: #64748b;
+                    }
+                }
+
+                Rectangle {
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 10px;
+                    background: #2563eb;
+                    y: 12px;
+                    Text {
+                        text: "A";
+                        color: #ffffff;
+                        font-weight: 700;
+                        font-size: 15px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        // Konten utama (single-column phone layout)
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 12px;
+
+                if active-tab == 0 : VerticalLayout {
+                    spacing: 10px;
+
+                    KpiCard {
+                        label: "Saldo Kas & Bank";
+                        value: root.cash-balance;
+                        accent: #059669;
+                    }
+                    KpiCard {
+                        label: "Laba Bersih (Berjalan)";
+                        value: root.net-income;
+                        accent: #2563eb;
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        KpiCard {
+                            horizontal-stretch: 1;
+                            label: "Piutang (AR)";
+                            value: root.ar-balance;
+                            accent: #d97706;
+                        }
+                        KpiCard {
+                            horizontal-stretch: 1;
+                            label: "Hutang (AP)";
+                            value: root.ap-balance;
+                            accent: #dc2626;
+                        }
+                    }
+
+                    Rectangle {
+                        background: #ffffff;
+                        border-radius: 16px;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        VerticalLayout {
+                            padding: 12px;
+                            spacing: 6px;
+                            Text {
+                                text: "Jurnal Terposted: " + root.journal-count;
+                                font-size: 13px;
+                                font-weight: 700;
+                                color: #0f172a;
+                            }
+                            Text {
+                                text: "Engine akuntansi berjalan lokal di perangkat memakai crate aurora_core + SQLite (bundled).";
+                                font-size: 11px;
+                                color: #64748b;
+                                wrap: word-wrap;
+                            }
+                            Button {
+                                text: "Muat Ulang Data";
+                                height: 44px;
+                                clicked => { root.refresh-data(); }
+                            }
+                        }
+                    }
+                }
+
+                if active-tab == 1 : VerticalLayout {
+                    spacing: 10px;
+                    Text {
+                        text: "Input Jurnal Berimbang";
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #0f172a;
+                    }
+                    LineEdit {
+                        placeholder-text: "Tanggal (YYYY-MM-DD)";
+                        text <=> root.input-date;
+                        height: 44px;
+                    }
+                    LineEdit {
+                        placeholder-text: "Keterangan transaksi";
+                        text <=> root.input-desc;
+                        height: 44px;
+                    }
+                    LineEdit {
+                        placeholder-text: "Nominal (contoh: 150000.00)";
+                        text <=> root.input-amount;
+                        height: 44px;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        LineEdit {
+                            horizontal-stretch: 1;
+                            placeholder-text: "Akun Debit (1000)";
+                            text <=> root.input-debit-acc;
+                            height: 44px;
+                        }
+                        LineEdit {
+                            horizontal-stretch: 1;
+                            placeholder-text: "Akun Kredit (4000)";
+                            text <=> root.input-credit-acc;
+                            height: 44px;
+                        }
+                    }
+                    Button {
+                        text: "Posting Jurnal";
+                        height: 48px;
+                        primary: true;
+                        clicked => {
+                            root.submit-journal(
+                                root.input-date,
+                                root.input-desc,
+                                root.input-amount,
+                                root.input-debit-acc,
+                                root.input-credit-acc
+                            );
+                        }
+                    }
+
+                    Text {
+                        text: "Riwayat Jurnal Terbaru";
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: #0f172a;
+                    }
+                    for j in root.journals : Rectangle {
+                        background: #ffffff;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        height: 58px;
+                        HorizontalLayout {
+                            padding: 10px;
+                            alignment: space-between;
+                            VerticalLayout {
+                                alignment: center;
+                                Text { text: j.desc; font-size: 12px; font-weight: 600; color: #0f172a; }
+                                Text { text: j.date + " · " + j.id; font-size: 10px; color: #64748b; }
+                            }
+                            Text {
+                                text: j.amount;
+                                font-size: 12px;
+                                font-weight: 700;
+                                color: #059669;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+
+                if active-tab == 2 : VerticalLayout {
+                    spacing: 10px;
+                    Text {
+                        text: "Kas & Bank Cepat";
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #0f172a;
+                    }
+                    LineEdit {
+                        placeholder-text: "Keterangan penerimaan kas";
+                        text <=> root.input-desc;
+                        height: 44px;
+                    }
+                    LineEdit {
+                        placeholder-text: "Nominal (contoh: 500000.00)";
+                        text <=> root.input-amount;
+                        height: 44px;
+                    }
+                    Button {
+                        text: "Catat Penerimaan Bank (1010)";
+                        height: 48px;
+                        primary: true;
+                        clicked => {
+                            root.quick-receipt(root.input-desc, root.input-amount);
+                        }
+                    }
+                }
+
+                if active-tab == 3 : VerticalLayout {
+                    spacing: 10px;
+                    Text {
+                        text: "Laporan & Periode";
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #0f172a;
+                    }
+                    KpiCard {
+                        label: "Total Pendapatan";
+                        value: root.cash-balance;
+                        accent: #059669;
+                    }
+                    KpiCard {
+                        label: "Laba Bersih";
+                        value: root.net-income;
+                        accent: #2563eb;
+                    }
+                }
+            }
+        }
+
+        // Bottom Navigation Bar (4 tab ponsel, target sentuh 48px)
+        Rectangle {
+            height: 62px;
+            background: #ffffff;
+            border-width: 1px;
+            border-color: #e2e8f0;
+
+            HorizontalLayout {
+                padding: 6px;
+                spacing: 6px;
+                NavTab { horizontal-stretch: 1; title: "Beranda"; active: active-tab == 0; clicked => { root.active-tab = 0; } }
+                NavTab { horizontal-stretch: 1; title: "Jurnal"; active: active-tab == 1; clicked => { root.active-tab = 1; } }
+                NavTab { horizontal-stretch: 1; title: "Kas/Bank"; active: active-tab == 2; clicked => { root.active-tab = 2; } }
+                NavTab { horizontal-stretch: 1; title: "Laporan"; active: active-tab == 3; clicked => { root.active-tab = 3; } }
+            }
+        }
+    }
+}
